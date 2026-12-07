@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+config.json
+watch/src/Common/config.js
+node_modules/
+dist/
+*.rpk
+*.pem
+*.key

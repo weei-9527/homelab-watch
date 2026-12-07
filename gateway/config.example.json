@@ -1,0 +1,1 @@
+{"services": {"NAS": "http://nas.example.invalid/", "Home Assistant": "http://ha.example.invalid/", "Kuma": "http://kuma.example.invalid/", "Hermes": "http://hermes.example.invalid/"}, "ha_url": "http://ha.example.invalid:8123", "scenes": {}}

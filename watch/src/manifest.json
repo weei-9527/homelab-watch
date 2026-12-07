@@ -1,0 +1,1 @@
+{"package":"com.weei.homelabwatch","name":"家庭终端","icon":"/Common/icon.png","versionName":"0.1.0","versionCode":1,"minAPILevel":1,"deviceTypeList":["watch"],"features":[{"name":"system.fetch"}],"config":{"designWidth":466,"logLevel":"error"},"router":{"entry":"Index","pages":{"Index":{"component":"index"}}},"display":{"backgroundColor":"#000000"}}

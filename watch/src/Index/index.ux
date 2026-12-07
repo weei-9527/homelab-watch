@@ -1,0 +1,55 @@
+<template>
+  <div class="page">
+    <text class="title">HOMELAB</text>
+    <text class="hint">{{message}}</text>
+    <text class="service">NAS · {{nas}}</text>
+    <text class="service">HA · {{ha}}</text>
+    <text class="service">Kuma · {{kuma}}</text>
+    <text class="service">Hermes · {{hermes}}</text>
+    <text class="button" onclick="refresh">刷新状态</text>
+    <text class="button" if="{{scenesEnabled}}" onclick="scene">{{sceneLabel}}</text>
+  </div>
+</template>
+<script>
+import fetch from '@system.fetch'
+import config from '../Common/config.js'
+export default {
+  private: { message:'演示：未连接', nas:'—', ha:'—', kuma:'—', hermes:'—', busy:false, visible:false, generation:0, scenesEnabled:false, sceneLabel:'回家模式', armed:false, lastRefresh:0 },
+  onInit() { this.scenesEnabled = config.scenesEnabled === true },
+  onShow() { this.visible = true },
+  onHide() { this.visible = false; this.generation++; this.busy=false; this.armed=false; this.sceneLabel='回家模式' },
+  onDestroy() { this.onHide() },
+  refresh() {
+    if (!this.visible || this.busy) return
+    if (!config.baseUrl || !config.token) { this.message='请配置连接'; return }
+    if (Date.now()-this.lastRefresh < 60000) { this.message='一分钟内已刷新'; return }
+    this.armed=false; this.sceneLabel='回家模式'
+    this.call('/v1/status','GET', (data) => {
+      const names=['NAS','Home Assistant','Kuma','Hermes']; const fields=['nas','ha','kuma','hermes']; const labels={online:'在线',offline:'离线',unknown:'未知'}
+      for(let i=0;i<names.length;i++){ const item=(data.services||[]).find(x=>x.name===names[i]); this[fields[i]]=item?(labels[item.state]||'未知'):'未配置' }
+      this.lastRefresh=Date.now(); this.message='已更新'
+    })
+  },
+  scene() {
+    if (!this.visible || this.busy || !this.scenesEnabled) return
+    if (!this.armed) { this.armed=true; this.sceneLabel='再次点击确认'; return }
+    this.armed=false; this.sceneLabel='回家模式'
+    this.call('/v1/scene/home','POST',()=>{this.message='场景已执行'})
+  },
+  call(path,method,done) {
+    if (!/^https:\/\//.test(config.baseUrl) || !config.token) {this.message='需要 HTTPS 配置';return}
+    this.busy=true; this.message='请求中'; const ticket=++this.generation
+    fetch.fetch({url:config.baseUrl.replace(/\/$/,'')+path,method:method,header:{Authorization:'Bearer '+config.token},responseType:'json',success:r=>{
+      if (!this.visible || ticket!==this.generation) return
+      if(r.code===200){try{done(r.data)}catch(e){this.message='响应格式错误'}}else{this.message='请求失败 '+r.code}
+    },fail:()=>{if(this.visible && ticket===this.generation)this.message='网络不可用'},complete:()=>{if(ticket===this.generation)this.busy=false}})
+  }
+}
+</script>
+<style>
+.page { width:466px; height:466px; background-color:#000000; flex-direction:column; align-items:center; justify-content:center; }
+.title { font-size:30px; color:#ffffff; margin-bottom:8px; }
+.hint { font-size:22px; color:#a0a0a0; margin-bottom:8px; }
+.service { font-size:26px; color:#eeeeee; height:35px; }
+.button { font-size:24px; color:#ffffff; background-color:#263747; border-radius:20px; text-align:center; width:240px; height:46px; margin-top:8px; }
+</style>
